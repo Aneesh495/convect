@@ -2,18 +2,24 @@ CC ?= clang
 CFLAGS ?= -std=c11 -Wall -Wextra -Werror -O3 -fPIC
 LDFLAGS ?= -lm
 
-JAVA_HOME ?= $(shell /usr/libexec/java_home 2>/dev/null || echo "/usr/lib/jvm/default-java")
-JNI_INCLUDES := -I$(JAVA_HOME)/include
-
 UNAME_S := $(shell uname -s)
+ifeq ($(UNAME_S),Darwin)
+    JAVA_HOME ?= $(shell /usr/libexec/java_home 2>/dev/null)
+else
+    JAVA_HOME ?= $(shell javac_path=$$(command -v javac); \
+        if [ -n "$$javac_path" ]; then dirname "$$(dirname "$$(readlink -f "$$javac_path")")"; \
+        else printf "%s\n" /usr/lib/jvm/default-java; fi)
+endif
+JNI_INCLUDES := -I"$(JAVA_HOME)/include"
+
 ifeq ($(UNAME_S),Darwin)
     SHLIB_EXT := dylib
     SHLIB_FLAGS := -dynamiclib
-    JNI_INCLUDES += -I$(JAVA_HOME)/include/darwin
+    JNI_INCLUDES += -I"$(JAVA_HOME)/include/darwin"
 else
     SHLIB_EXT := so
     SHLIB_FLAGS := -shared
-    JNI_INCLUDES += -I$(JAVA_HOME)/include/linux
+    JNI_INCLUDES += -I"$(JAVA_HOME)/include/linux"
 endif
 
 BUILD_DIR := build
