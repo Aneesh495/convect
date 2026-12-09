@@ -95,11 +95,14 @@ class CSVAdapter(BaseAdapter):
 
     def _get_val(self, row: Union[List[str], Dict[str, str]], col: Union[str, int], default: Any = None) -> Any:
         if isinstance(row, dict):
-            if isinstance(col, str) and col in row:
+            if isinstance(col, int):
+                columns = [value for name, value in row.items() if name is not None]
+                return columns[col] if 0 <= col < len(columns) else default
+            if col in row:
                 return row[col]
-            # fallback to lowercase search
+            # DictReader assigns overflow fields to a None key.
             for k, v in row.items():
-                if k.lower() == str(col).lower():
+                if k is not None and k.lower() == col.lower():
                     return v
             return default
         elif isinstance(row, (list, tuple)):
@@ -152,12 +155,12 @@ class CSVAdapter(BaseAdapter):
                 time_str = self._get_val(row, self.time_col, "")
                 ts = self._parse_time(str(time_str))
 
-                if self.metric_col:
+                if self.metric_col is not None:
                     metric = str(self._get_val(row, self.metric_col, self.default_metric))
                 else:
                     metric = self.default_metric
 
-                if self.quality_col:
+                if self.quality_col is not None:
                     q_str = self._get_val(row, self.quality_col, str(self.default_quality))
                     try:
                         quality = int(float(q_str))
