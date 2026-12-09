@@ -94,6 +94,26 @@ class TestAdapters(unittest.TestCase):
         self.assertAlmostEqual(readings[0].latitude, 34.05)
         self.assertAlmostEqual(readings[1].value, 29.1)
 
+    def test_csv_adapter_accepts_header_indices_including_zero(self) -> None:
+        csv_data = "metric,id,lat,lon,time,value\nwind,s1,34,-118,1731580000000,25.5,ignored\n"
+        adapter = CSVAdapter(id_col=1, lat_col=2, lon_col=3, time_col=4, val_col=5, metric_col=0)
+        rows = list(adapter.parse_stream(io.StringIO(csv_data)))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual((rows[0].sensor_id, rows[0].metric, rows[0].value), ("s1", "wind", 25.5))
+
+    def test_csv_adapter_accepts_headerless_quality_at_zero(self) -> None:
+        adapter = CSVAdapter(has_header=False, id_col=1, lat_col=2, lon_col=3,
+                             time_col=4, val_col=5, quality_col=0)
+        rows = list(adapter.parse_stream(io.StringIO("42,s1,34,-118,1731580000000,25.5\n")))
+        self.assertEqual(rows[0].quality, 42)
+
+    def test_csv_adapter_missing_optional_header_ignores_overflow(self) -> None:
+        adapter = CSVAdapter(metric_col="metric")
+        csv_data = ("sensor_id,latitude,longitude,timestamp,value\n"
+                    "s1,34,-118,1731580000000,25.5,ignored\n")
+        rows = list(adapter.parse_stream(io.StringIO(csv_data)))
+        self.assertEqual(rows[0].metric, "temperature")
+
     def test_csv_adapter_bad_rows_skipped(self) -> None:
         csv_data = (
             "sensor_id,latitude,longitude,timestamp,value\n"
