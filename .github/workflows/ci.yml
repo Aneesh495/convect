@@ -52,6 +52,15 @@ jobs:
       - name: Build C spatial indexing engine
         run: make -C index all
 
+      - name: Set up JDK for the spatial index bridge
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Build JNI spatial index bridge
+        run: make -C bridge all
+
       - name: Run C spatial index unit test suite
         run: make -C index test
 
