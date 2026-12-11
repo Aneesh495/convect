@@ -5,13 +5,35 @@ Copyright 2026 Convect Authors. All rights reserved.
 SPDX-License-Identifier: Apache-2.0
 """
 
+import contextlib
+import io
+from pathlib import Path
+import tempfile
 import unittest
+from unittest.mock import patch
 from cli.formatter import TableFormatter, SummaryStats
 from cli.visualize import TerminalVisualizer
 from cli.main import main
 
 
 class TestCli(unittest.TestCase):
+
+    def test_geojson_ingest_keeps_the_generated_metric(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = str(Path(tmp) / "observations.geojson")
+            with patch("sys.argv", ["convect", "generate", "--format", "geojson",
+                                    "--grid-rows", "2", "--grid-cols", "2",
+                                    "--steps", "1", "--metric", "pressure", "-o", path]):
+                with contextlib.redirect_stderr(io.StringIO()):
+                    self.assertEqual(main(), 0)
+            stdout = io.StringIO()
+            with patch("sys.argv", ["convect", "ingest", path, "--format", "geojson",
+                                    "--metric", "temperature", "--dry-run"]):
+                with contextlib.redirect_stdout(stdout):
+                    self.assertEqual(main(), 0)
+            self.assertIn("pressure", stdout.getvalue())
+            self.assertNotIn("temperature", stdout.getvalue())
+            self.assertIn("4 valid readings, 0 rejected", stdout.getvalue())
 
     def test_table_formatter(self) -> None:
         headers = ["Sensor ID", "Latitude", "Longitude", "Temp (C)"]
