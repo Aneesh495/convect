@@ -95,7 +95,7 @@ def cmd_ingest(args: argparse.Namespace) -> int:
     if args.format == "csv":
         adapter = CSVAdapter(default_metric=args.metric)
     elif args.format == "geojson":
-        adapter = GeoJSONAdapter(default_metric=args.metric)
+        adapter = GeoJSONAdapter(metric_prop="metric", default_metric=args.metric)
     elif args.format == "noaa":
         adapter = NOAAIsdAdapter(target_metric=args.metric)
     else:
