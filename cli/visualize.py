@@ -74,14 +74,14 @@ class TerminalVisualizer:
         """
         grid = [[0 for _ in range(width)] for _ in range(height)]
 
-        lat_span = max(1e-6, max_lat - min_lat)
-        lon_span = max(1e-6, max_lon - min_lon)
+        lat_span = max_lat - min_lat
+        lon_span = max_lon - min_lon
 
         for lat, lon in points:
             if min_lat <= lat <= max_lat and min_lon <= lon <= max_lon:
                 # Row 0 is at max_lat (top of map)
-                r = int(((max_lat - lat) / lat_span) * (height - 1))
-                c = int(((lon - min_lon) / lon_span) * (width - 1))
+                r = int(((max_lat - lat) / lat_span) * (height - 1)) if lat_span > 0 else 0
+                c = int(((lon - min_lon) / lon_span) * (width - 1)) if lon_span > 0 else 0
                 r = max(0, min(height - 1, r))
                 c = max(0, min(width - 1, c))
                 grid[r][c] += 1
