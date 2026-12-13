@@ -35,6 +35,27 @@ class TestCli(unittest.TestCase):
             self.assertNotIn("temperature", stdout.getvalue())
             self.assertIn("4 valid readings, 0 rejected", stdout.getvalue())
 
+    def test_map_separates_points_inside_a_microdegree(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "survey.geojson"
+            with contextlib.redirect_stderr(io.StringIO()):
+                with patch("sys.argv", ["convect", "generate", "--format", "geojson",
+                                        "--min-lat", "37.0", "--max-lat", "37.0000002",
+                                        "--min-lon", "-122.0", "--max-lon", "-121.9999998",
+                                        "--grid-rows", "2", "--grid-cols", "2",
+                                        "--steps", "1", "-o", str(path)]):
+                    self.assertEqual(main(), 0)
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                with patch("sys.argv", ["convect", "map", str(path), "--format", "geojson",
+                                        "--width", "20", "--height", "5"]):
+                    self.assertEqual(main(), 0)
+            rows = [line[2:-2] for line in stdout.getvalue().splitlines()
+                    if line.startswith("| ")]
+            corners = "▒" + " " * 18 + "▒"
+            self.assertEqual(rows, [corners, " " * 20, " " * 20, " " * 20, corners])
+            self.assertIn("4 | Max Cell Density: 1", stdout.getvalue())
+
     def test_table_formatter(self) -> None:
         headers = ["Sensor ID", "Latitude", "Longitude", "Temp (C)"]
         rows = [
