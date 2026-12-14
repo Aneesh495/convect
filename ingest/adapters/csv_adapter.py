@@ -155,19 +155,20 @@ class CSVAdapter(BaseAdapter):
                 time_str = self._get_val(row, self.time_col, "")
                 ts = self._parse_time(str(time_str))
 
+                metric = self.default_metric
                 if self.metric_col is not None:
-                    metric = str(self._get_val(row, self.metric_col, self.default_metric))
-                else:
-                    metric = self.default_metric
+                    raw_metric = self._get_val(row, self.metric_col)
+                    if raw_metric is not None and raw_metric.strip():
+                        metric = raw_metric
 
+                quality = self.default_quality
                 if self.quality_col is not None:
-                    q_str = self._get_val(row, self.quality_col, str(self.default_quality))
-                    try:
-                        quality = int(float(q_str))
-                    except ValueError:
-                        quality = self.default_quality
-                else:
-                    quality = self.default_quality
+                    q_str = self._get_val(row, self.quality_col)
+                    if q_str is not None:
+                        try:
+                            quality = int(float(q_str))
+                        except ValueError:
+                            pass
 
                 reading = Reading(
                     sensor_id=sensor_id,
