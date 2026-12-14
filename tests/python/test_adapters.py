@@ -114,6 +114,21 @@ class TestAdapters(unittest.TestCase):
         rows = list(adapter.parse_stream(io.StringIO(csv_data)))
         self.assertEqual(rows[0].metric, "temperature")
 
+    def test_csv_adapter_defaults_missing_optional_cells(self) -> None:
+        adapter = CSVAdapter(metric_col="metric", quality_col="quality",
+                             default_metric="wind", default_quality=85)
+        csv_data = (
+            "sensor_id,latitude,longitude,timestamp,value,metric,quality\n"
+            "short,34,-118,1731580000000,25.5\n"
+            "blank,34,-118,1731580000000,25.5,  ,\n"
+            "explicit,34,-118,1731580000000,25.5,pressure,0\n"
+        )
+        rows = list(adapter.parse_stream(io.StringIO(csv_data)))
+        self.assertEqual(
+            [(r.sensor_id, r.metric, r.quality) for r in rows],
+            [("short", "wind", 85), ("blank", "wind", 85), ("explicit", "pressure", 0)],
+        )
+
     def test_csv_adapter_bad_rows_skipped(self) -> None:
         csv_data = (
             "sensor_id,latitude,longitude,timestamp,value\n"
