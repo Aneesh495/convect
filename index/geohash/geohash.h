@@ -82,9 +82,11 @@ void geohash_cell_dimensions(size_t precision, double *out_lat_deg, double *out_
 /* Compute length of longest common prefix between two geohashes. */
 size_t geohash_common_prefix_length(const char *hash1, const char *hash2);
 
-/* Enumerate all geohash strings of target precision covering the given bounding box.
- * Returns a dynamically allocated array of strings (caller must free each string and array).
- * out_count receives the number of hashes. */
+/* Enumerate the distinct cells containing points of a closed, non-wrapping box.
+ * World bounds clip the box; coordinate seams use the encoder's upper cell.
+ * Output is ordered south to north, then west to east within each row.
+ * Caller frees each string and the array. Invalid, disjoint or unallocatable
+ * covers return NULL and set out_count to zero when provided. */
 char **geohash_cover_bbox(const spatial_bbox_t *bbox, size_t precision, size_t *out_count);
 
 #ifdef __cplusplus
