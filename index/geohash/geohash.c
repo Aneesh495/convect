@@ -318,56 +318,59 @@ size_t geohash_common_prefix_length(const char *hash1, const char *hash2) {
     return len;
 }
 
-char **geohash_cover_bbox(const spatial_bbox_t *bbox, size_t precision, size_t *out_count) {
-    if (!bbox || !out_count || precision == 0 || precision > GEOHASH_MAX_PRECISION) {
-        if (out_count) *out_count = 0;
-        return NULL;
+/* Match the encoder's midpoint rule exactly, including at grid seams. */
+static size_t cover_axis_index(double point, double low, double high, size_t bits) {
+    size_t index = 0;
+    for (size_t bit = 0; bit < bits; bit++) {
+        double mid = (low + high) * 0.5;
+        index <<= 1;
+        if (point >= mid) {
+            index |= 1;
+            low = mid;
+        } else {
+            high = mid;
+        }
     }
+    return index;
+}
 
-    double clat, clon;
-    geohash_cell_dimensions(precision, &clat, &clon);
+char **geohash_cover_bbox(const spatial_bbox_t *bbox, size_t precision, size_t *out_count) {
+    if (!out_count) return NULL;
+    *out_count = 0;
+    if (!bbox || precision == 0 || precision > GEOHASH_MAX_PRECISION) return NULL;
+    if (!isfinite(bbox->min_lat) || !isfinite(bbox->max_lat) ||
+        !isfinite(bbox->min_lon) || !isfinite(bbox->max_lon)) return NULL;
 
     double min_lat = fmax(-90.0, bbox->min_lat);
     double max_lat = fmin(90.0, bbox->max_lat);
     double min_lon = fmax(-180.0, bbox->min_lon);
     double max_lon = fmin(180.0, bbox->max_lon);
+    if (min_lat > max_lat || min_lon > max_lon) return NULL;
 
-    size_t cap = 32;
-    size_t count = 0;
-    char **result = malloc(cap * sizeof(*result));
-    *out_count = 0;
+    size_t lat_bits = precision * 5 / 2;
+    size_t lon_bits = precision * 5 - lat_bits;
+    size_t south = cover_axis_index(min_lat, -90.0, 90.0, lat_bits);
+    size_t north = cover_axis_index(max_lat, -90.0, 90.0, lat_bits);
+    size_t west = cover_axis_index(min_lon, -180.0, 180.0, lon_bits);
+    size_t east = cover_axis_index(max_lon, -180.0, 180.0, lon_bits);
+    size_t rows = north - south + 1;
+    size_t cols = east - west + 1;
+    if (rows > SIZE_MAX / sizeof(char *) / cols) return NULL;
+
+    char **result = malloc(rows * cols * sizeof(*result));
     if (!result) return NULL;
 
-    double step_lat = clat * 0.8;
-    double step_lon = clon * 0.8;
-
-    for (double cur_lat = min_lat; cur_lat <= max_lat + step_lat * 0.5; cur_lat += step_lat) {
-        for (double cur_lon = min_lon; cur_lon <= max_lon + step_lon * 0.5; cur_lon += step_lon) {
-            char buf[GEOHASH_MAX_PRECISION + 1];
-            if (geohash_encode(fmin(90.0, cur_lat), fmin(180.0, cur_lon), precision, buf) == 0) {
-                /* Check if duplicate */
-                bool exists = false;
-                for (size_t k = 0; k < count; k++) {
-                    if (strcmp(result[k], buf) == 0) {
-                        exists = true;
-                        break;
-                    }
-                }
-                if (!exists) {
-                    if (count >= cap) {
-                        if (cap > SIZE_MAX / sizeof(*result) / 2) goto allocation_failed;
-                        cap *= 2;
-                        char **grown = realloc(result, cap * sizeof(*result));
-                        if (!grown) goto allocation_failed;
-                        result = grown;
-                    }
-                    size_t length = precision + 1;
-                    result[count] = malloc(length);
-                    if (!result[count]) goto allocation_failed;
-                    memcpy(result[count], buf, length);
-                    count++;
-                }
-            }
+    double clat, clon;
+    geohash_cell_dimensions(precision, &clat, &clon);
+    size_t count = 0;
+    for (size_t row = south; row <= north; row++) {
+        double lat = -90.0 + ((double)row + 0.5) * clat;
+        for (size_t col = west; col <= east; col++) {
+            double lon = -180.0 + ((double)col + 0.5) * clon;
+            result[count] = malloc(precision + 1);
+            if (!result[count]) goto allocation_failed;
+            geohash_encode(lat, lon, precision, result[count]);
+            count++;
         }
     }
 
@@ -375,9 +378,7 @@ char **geohash_cover_bbox(const spatial_bbox_t *bbox, size_t precision, size_t *
     return result;
 
 allocation_failed:
-    for (size_t i = 0; i < count; i++) {
-        free(result[i]);
-    }
+    for (size_t i = 0; i < count; i++) free(result[i]);
     free(result);
     return NULL;
 }
