@@ -229,6 +229,35 @@ static void test_geohash(void) {
         free(cover[i]);
     }
     free(cover);
+
+    /* A thin rectangle crossing two grid lines must include all four cells. */
+    const spatial_bbox_t seam = {
+        .min_lat = -0.1, .min_lon = 44.9, .max_lat = 0.1, .max_lon = 45.1
+    };
+    const char *expected[] = {"k", "m", "s", "t"};
+    cover = geohash_cover_bbox(&seam, 1, &cover_count);
+    TEST_ASSERT(cover != NULL && cover_count == 4, "Geohash cover must not skip thin edge cells");
+    if (cover) {
+        for (size_t i = 0; i < cover_count; i++) {
+            TEST_ASSERT(i < 4 && strcmp(cover[i], expected[i]) == 0,
+                        "Geohash cover must enumerate cells once in row order");
+            free(cover[i]);
+        }
+        free(cover);
+    }
+
+    /* The last cell owns the positive world endpoint. */
+    const spatial_bbox_t corner = {
+        .min_lat = 90.0, .min_lon = 180.0, .max_lat = 90.0, .max_lon = 180.0
+    };
+    cover = geohash_cover_bbox(&corner, 1, &cover_count);
+    TEST_ASSERT(cover != NULL && cover_count == 1 && strcmp(cover[0], "z") == 0,
+                "Upper world endpoint should map to exactly one cell");
+    if (cover) {
+        for (size_t i = 0; i < cover_count; i++) free(cover[i]);
+        free(cover);
+    }
+
 }
 
 /* --------------------------------------------------------------------------
