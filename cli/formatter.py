@@ -78,7 +78,7 @@ class SummaryStats:
     @staticmethod
     def compute(values: Sequence[float]) -> Dict[str, float]:
         if not values:
-            return {"count": 0, "mean": 0.0, "stddev": 0.0, "min": 0.0, "max": 0.0, "p50": 0.0, "p95": 0.0}
+            return {"count": 0, "mean": 0.0, "stddev": 0.0, "min": 0.0, "max": 0.0, "p50": 0.0, "p95": 0.0, "p99": 0.0}
 
         sorted_vals = sorted(values)
         n = len(sorted_vals)
