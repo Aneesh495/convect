@@ -68,6 +68,11 @@ class TestCli(unittest.TestCase):
         self.assertIn("+=", table)
         self.assertIn("+-", table)
 
+    def test_empty_summary_has_the_same_schema_as_nonempty_summary(self) -> None:
+        empty = SummaryStats.compute([])
+        self.assertEqual(empty.keys(), SummaryStats.compute([42.0]).keys())
+        self.assertEqual(empty["p99"], 0.0)
+
     def test_summary_stats(self) -> None:
         vals = [10.0, 20.0, 30.0, 40.0, 50.0]
         stats = SummaryStats.compute(vals)
