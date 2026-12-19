@@ -102,6 +102,9 @@ class GridGenerator:
 class ClusterGenerator:
     """
     Generates Gaussian clusters of sensor stations around specified anchor coordinates.
+
+    When total_sensors is supplied, distribute that total across centers,
+    giving the first centers one extra station when it is not divisible.
     """
 
     def __init__(
@@ -111,13 +114,19 @@ class ClusterGenerator:
         cluster_radius_deg: float = 0.05,
         metric: str = "pm25",
         base_val: float = 12.0,
+        *,
+        total_sensors: int | None = None,
     ) -> None:
         self.metric = metric
         self.stations: List[SensorStation] = []
 
+        remainder = 0
+        if total_sensors is not None and centers:
+            sensors_per_cluster, remainder = divmod(max(0, total_sensors), len(centers))
+
         sid_counter = 1
         for c_idx, (clat, clon) in enumerate(centers):
-            for _ in range(sensors_per_cluster):
+            for _ in range(sensors_per_cluster + (c_idx < remainder)):
                 # Box-Muller Gaussian jitter around center
                 d_lat = random.gauss(0, cluster_radius_deg * 0.5)
                 d_lon = random.gauss(0, cluster_radius_deg * 0.5)
