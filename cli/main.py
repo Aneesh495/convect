@@ -49,7 +49,7 @@ def cmd_generate(args: argparse.Namespace) -> int:
         stream = gen.generate(steps=args.steps, interval_sec=args.interval)
     elif args.pattern == "cluster":
         centers = [(args.min_lat + 0.1, args.min_lon + 0.1), (args.max_lat - 0.1, args.max_lon - 0.1)]
-        gen = ClusterGenerator(centers=centers, sensors_per_cluster=args.sensors // 2, metric=args.metric)
+        gen = ClusterGenerator(centers=centers, total_sensors=args.sensors, metric=args.metric)
         stream = gen.generate(steps=args.steps, interval_sec=args.interval)
     else:
         gen = RandomWalkGenerator(num_sensors=args.sensors, start_lat=args.min_lat, start_lon=args.min_lon, metric=args.metric)
