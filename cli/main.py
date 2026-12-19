@@ -65,7 +65,7 @@ def cmd_generate(args: argparse.Namespace) -> int:
         if args.format == "csv":
             out_fp.write("sensor_id,latitude,longitude,timestamp,metric,value,quality\n")
             for r in stream:
-                out_fp.write(f"{r.sensor_id},{r.latitude:.6f},{r.longitude:.6f},{r.timestamp},{r.metric},{r.value:.2f},{r.quality}\n")
+                out_fp.write(f"{r.sensor_id},{r.latitude},{r.longitude},{r.timestamp},{r.metric},{r.value:.2f},{r.quality}\n")
                 count += 1
         else:
             for r in stream:
