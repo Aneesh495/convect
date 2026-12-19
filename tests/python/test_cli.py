@@ -6,7 +6,10 @@ SPDX-License-Identifier: Apache-2.0
 """
 
 import contextlib
+import csv
 import io
+import subprocess
+import sys
 from pathlib import Path
 import tempfile
 import unittest
@@ -17,6 +20,22 @@ from cli.main import main
 
 
 class TestCli(unittest.TestCase):
+
+    def test_cluster_generation_honors_odd_sensor_counts(self) -> None:
+        for count in (1, 4, 5):
+            with self.subTest(count=count):
+                result = subprocess.run(
+                    [sys.executable, "-m", "cli.main", "generate", "--pattern", "cluster",
+                     "--sensors", str(count), "--steps", "2"],
+                    capture_output=True, text=True, check=True,
+                )
+                rows = list(csv.DictReader(io.StringIO(result.stdout)))
+                ids = [row["sensor_id"] for row in rows]
+                self.assertEqual(len(ids), 2 * count)
+                self.assertEqual(len(set(ids)), count)
+                self.assertEqual(ids[:count], ids[count:])
+                for cluster, expected in ((1, (count + 1) // 2), (2, count // 2)):
+                    self.assertEqual(sum(s.startswith(f"cluster_{cluster}_") for s in ids[:count]), expected)
 
     def test_geojson_ingest_keeps_the_generated_metric(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
