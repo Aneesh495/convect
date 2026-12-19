@@ -75,6 +75,29 @@ class TestCli(unittest.TestCase):
             self.assertEqual(rows, [corners, " " * 20, " " * 20, " " * 20, corners])
             self.assertIn("4 | Max Cell Density: 1", stdout.getvalue())
 
+    def test_csv_map_preserves_points_inside_a_microdegree(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "survey.csv"
+            subprocess.run(
+                [sys.executable, "-m", "cli.main", "generate", "--format", "csv",
+                 "--min-lat", "37.0", "--max-lat", "37.0000002",
+                 "--min-lon", "-122.0", "--max-lon", "-121.9999998",
+                 "--grid-rows", "2", "--grid-cols", "2", "--steps", "1",
+                 "-o", str(path)],
+                capture_output=True, text=True, check=True,
+            )
+            with path.open() as observations:
+                readings = list(csv.DictReader(observations))
+            points = {(float(row["latitude"]), float(row["longitude"])) for row in readings}
+            self.assertEqual(points, {
+                (lat, lon) for lat in (37.0, 37.0000002) for lon in (-122.0, -121.9999998)
+            })
+            result = subprocess.run(
+                [sys.executable, "-m", "cli.main", "map", str(path), "--format", "csv"],
+                capture_output=True, text=True, check=True,
+            )
+            self.assertIn("4 | Max Cell Density: 1", result.stdout)
+
     def test_table_formatter(self) -> None:
         headers = ["Sensor ID", "Latitude", "Longitude", "Temp (C)"]
         rows = [
