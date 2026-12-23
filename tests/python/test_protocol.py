@@ -93,6 +93,15 @@ class TestConvectProtocol(unittest.TestCase):
             ConvectProtocol.deserialize_frame(bytes(frame))
         self.assertIn("Invalid magic", str(ctx.exception))
 
+    def test_compatibility_decoder_rejects_unsupported_version_even_with_valid_crc(self):
+        import zlib
+        frame = bytearray(ConvectProtocol.serialize_heartbeat(42))
+        frame[2] = 2
+        frame[-4:] = struct.pack("!I", zlib.crc32(frame[:-4]) & 0xFFFFFFFF)
+        for decode in (ConvectProtocol.decode_frame, ConvectProtocol.deserialize_frame):
+            with self.subTest(decode=decode.__name__), self.assertRaisesRegex(ValueError, "Unsupported protocol version"):
+                decode(bytes(frame))
+
     def test_truncated_frame(self) -> None:
         orig = Reading("probe_01", 34.05, -118.24, 1731580000000, "co2_ppm", 418.5, 100)
         frame = ConvectProtocol.serialize_reading(orig)
