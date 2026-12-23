@@ -435,6 +435,8 @@ class ConvectProtocol:
             raise ValueError(f"Invalid magic: expected 0x{MAGIC_BYTES.hex()}, got 0x{magic.hex()}")
 
         (version,) = struct.unpack_from("!B", data, _MAGIC_SIZE)
+        if version != PROTOCOL_VERSION:
+            raise ValueError(f"Unsupported protocol version: {version}")
         (msg_type_raw,) = struct.unpack_from("!B", data, _MAGIC_SIZE + _VERSION_SIZE)
         msg_type = MessageType(msg_type_raw)
         (payload_len,) = struct.unpack_from("!I", data, _MAGIC_SIZE + _VERSION_SIZE + _TYPE_SIZE)
