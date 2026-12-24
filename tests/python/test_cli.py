@@ -124,6 +124,13 @@ class TestCli(unittest.TestCase):
         self.assertAlmostEqual(stats["max"], 50.0)
         self.assertAlmostEqual(stats["p50"], 30.0)
 
+    def test_sparkline_width_must_be_positive_integer(self) -> None:
+        for width in (0, -1, 1.5, True):
+            with self.subTest(width=width):
+                with self.assertRaisesRegex(ValueError, "positive integer"):
+                    TerminalVisualizer.render_sparkline([1.0, 2.0], width=width)
+        self.assertEqual(len(TerminalVisualizer.render_sparkline([1., 2.], width=1)), 1)
+
     def test_sparkline_renderer(self) -> None:
         series = [1.0, 2.0, 3.0, 4.0, 5.0, 8.0, 4.0, 2.0]
         spark = TerminalVisualizer.render_sparkline(series, width=10)

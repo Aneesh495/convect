@@ -28,6 +28,8 @@ class TerminalVisualizer:
         """
         Render a 1D numeric series as an inline sparkline.
         """
+        if type(width) is not int or width < 1:
+            raise ValueError("width must be a positive integer")
         if not series:
             return ""
 
